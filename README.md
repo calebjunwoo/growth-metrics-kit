@@ -11,10 +11,10 @@ These formulas are short, and they still get implemented slightly differently in
 ## Install
 
 ```sh
-pip install git+https://github.com/calebjunwoo/growth-metrics-kit
+pip install growth-metrics-kit
 ```
 
-Python 3.10 or later. A PyPI release will follow once the first version is tagged.
+Python 3.10 or later.
 
 ## Use it
 
