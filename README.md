@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/calebjunwoo/growth-metrics-kit/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/calebjunwoo/growth-metrics-kit/actions/workflows/ci.yml)
 
-Small Python calculators for the numbers a growth team argues about: CAC payback, LTV, the K-factor of a referral loop, and how many users an A/B test needs. No dependencies, typed, and usable as a library or from the command line.
+Small Python calculators for the numbers a growth team argues about: CAC payback, LTV, the K-factor of a referral loop, and how many users an A/B test needs. No dependencies, typed, and usable as a library or from the command line. On PyPI.
 
 ## Why it exists
 
@@ -32,42 +32,33 @@ ab_sample_size(baseline_rate=0.10, mde=0.02)  # 3841 per variant
 
 The same calculations from a terminal:
 
-```console
-$ growth-metrics payback --cac 200 --revenue 50 --margin 0.8 --churn 0.05
-payback_months: 5
-ltv: 800
-ltv_to_cac: 4
+```sh
+growth-metrics cac-payback --cac 200 --monthly-revenue-per-customer 50 --gross-margin 0.8
+# {"cac_payback_months": 5.0}
 
-$ growth-metrics sample-size --baseline 0.10 --mde 0.2 --relative --power 0.9
-users_per_variant: 5142
+growth-metrics ab-sample-size --baseline-rate 0.10 --mde 0.02
+# {"sample_size_per_variant": 3841}
 ```
 
-Add `--json` to any command for machine-readable output. Bad input exits with code 2 and a message that names the field.
+## Design choices
 
-## What each function assumes
+- Each formula is a typed function with validated inputs, so the assumptions are written down rather than buried in a spreadsheet cell.
+- No runtime dependencies: the package uses only the standard library, and the CLI prints JSON so the numbers can be piped into other tools.
+- Inputs outside a function's domain raise a clear error — in the CLI, a message on stderr and exit code 2 — instead of returning a plausible-looking wrong number.
 
-| Function | Formula | Assumption to keep in mind |
-|---|---|---|
-| `cac` | spend / new customers | Spend and customers must cover the same period |
-| `cac_payback_months` | CAC / (monthly revenue x gross margin) | Constant revenue per customer, no churn during payback |
-| `ltv` | monthly revenue x margin / monthly churn | Constant churn, so it overstates LTV when early churn is high |
-| `k_factor` | invites per user x invite conversion | Ignores how long a cycle takes |
-| `viral_total_users` | seed x (1 - k^(n+1)) / (1 - k) | Every cycle behaves the same |
-| `ab_sample_size` | Two-proportion z-test, normal approximation | Fixed sample size, no peeking. Weak for very small rates or very small samples |
+## Verification
 
-## How it was checked
+Tests cover hand-worked values, the edges (churn at 0 and 1, K above 1, zero CAC, rates of 0 and 1) and the CLI, including its JSON output and error exit codes. CI runs the suite with coverage on Python 3.10 through 3.14, and lints and type-checks with ruff and mypy.
 
-- Unit tests (39) cover the formulas, input validation and the command line.
-- The sample-size formula is checked against a worked example (10% to 12%, 80% power, 3,841 per variant), and against a simulation: the test runs 1,500 fake experiments at the computed size and requires a z-test to find the lift 77% to 83% of the time.
-- To confirm that the simulation can fail, I broke the power term on purpose and the test went red.
-- CI runs ruff, mypy in strict mode and the tests on Python 3.10 to 3.13, builds the package, and scans the history for secrets.
+```sh
+pip install -e ".[dev]"
+pytest
+```
 
-Not covered: sequential testing, multiple variants, revenue metrics with unequal variance, and cohort-based LTV. They would each be separate functions.
+## Scope
 
-## Built with
+These are closed-form calculators with documented assumptions, not a modelling library: no confidence intervals beyond the sample-size formula, no cohort retention curves, no discounted LTV, no currency handling, and no sequential testing.
 
-Written with Claude Code and Codex, tests first. I read and ran every test, including the mutation check above.
+## Licence
 
-## License
-
-MIT
+MIT.
